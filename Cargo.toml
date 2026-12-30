@@ -1,0 +1,26 @@
+[package]
+name = "pi-rs-pstack"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Native pstack Task and Await extension for pi-rs"
+license = "MIT"
+publish = false
+
+[package.metadata.pi]
+extensions = ["pi-rs-pstack"]
+
+[profile.release]
+strip = false
+
+[dependencies]
+async-trait = "0.1"
+libc = "0.2"
+pi-rs-core = { git = "https://github.com/quantum-box/pi-rs", rev = "5836e04233f8b388f8bb2528ea265b53071fdbaf" }
+pi-rs-extensions = { git = "https://github.com/quantum-box/pi-rs", rev = "5836e04233f8b388f8bb2528ea265b53071fdbaf" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "macros", "net", "sync", "process", "io-util", "time", "signal"] }
+uuid = { version = "1", features = ["serde", "v4"] }
