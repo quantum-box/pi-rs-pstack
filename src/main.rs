@@ -74,6 +74,37 @@ impl Extension for Pstack {
         })
     }
 
+    fn handles_autocomplete(&self) -> bool {
+        true
+    }
+
+    async fn autocomplete(
+        &self,
+        _: &str,
+        call: &pi_rs_core::AutocompleteCall,
+    ) -> ExtensionResult<Option<pi_rs_core::AutocompleteReply>> {
+        Ok(command::complete(call))
+    }
+
+    async fn lifecycle_with_host(
+        &self,
+        event: &LifecycleEvent,
+        state: Option<&ExtensionState>,
+        host: Arc<dyn pi_rs_core::ToolHost>,
+    ) -> ExtensionResult<()> {
+        self.lifecycle(event, state).await?;
+        if matches!(event, LifecycleEvent::SessionStart { .. }) && host.has_ui() {
+            let _ = host
+                .ui(pi_rs_core::UiRequest::SetAutocompleteCallback {
+                    key: "pstack:command".into(),
+                    extension: Some(self.id().into()),
+                    triggers: vec!['/'],
+                })
+                .await;
+        }
+        Ok(())
+    }
+
     fn handles_lifecycle(&self) -> bool {
         true
     }

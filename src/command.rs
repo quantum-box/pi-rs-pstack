@@ -6,6 +6,29 @@ use pi_rs_core::{
 };
 use std::{io::Read, path::Path};
 
+// The native editor's built-in slash list includes /skill:setup-pstack
+// but omits executable commands. Otherwise Enter on /pstack selects setup.
+pub fn complete(call: &pi_rs_core::AutocompleteCall) -> Option<pi_rs_core::AutocompleteReply> {
+    let pi_rs_core::AutocompleteCall::GetSuggestions { draft, .. } = call else {
+        return None;
+    };
+    let prefix = draft.text.trim_start();
+    if draft.cursor != draft.text.len()
+        || !prefix.starts_with("/pst")
+        || !"/pstack".starts_with(prefix)
+    {
+        return None;
+    }
+    Some(pi_rs_core::AutocompleteReply::Suggestions {
+        prefix: prefix.into(),
+        items: vec![pi_rs_core::UiAutocompleteItem {
+            value: "pstack".into(),
+            label: Some("/pstack".into()),
+            description: Some("Run a pstack skill or list installed skills".into()),
+        }],
+    })
+}
+
 pub fn pstack(args: &str) -> ExtensionResult<ExtensionCommandEffects> {
     let root = child::skills().ok_or(
         "Missing pstack skills. Set PSTACK_HOME to the directory containing skills/ and agents/.",
@@ -101,4 +124,42 @@ fn invocation(root: &Path, name: &str, task: &str) -> ExtensionResult<String> {
         prompt.push_str(task);
     }
     Ok(prompt)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::complete;
+    use pi_rs_core::{AutocompleteCall, AutocompleteDraft, AutocompleteReply};
+
+    #[test]
+    fn prefer_the_exact_command_to_setup_pstack_without_hiding_other_completions() {
+        let suggest = |text: &str| {
+            complete(&AutocompleteCall::GetSuggestions {
+                draft: AutocompleteDraft {
+                    text: text.into(),
+                    cursor: text.len(),
+                },
+                force: false,
+            })
+        };
+        for request in ["/pst", "/psta", "/pstack"] {
+            let Some(AutocompleteReply::Suggestions { prefix, items }) = suggest(request) else {
+                panic!("missing pstack suggestion");
+            };
+            assert_eq!(prefix, request);
+            assert_eq!(items.len(), 1);
+            assert_eq!(items[0].value, "pstack");
+        }
+        for other in [
+            "/",
+            "/p",
+            "/plan",
+            "/model",
+            "/skill:setup-pstack",
+            "/pstack tdd",
+            "see /pstack",
+        ] {
+            assert!(suggest(other).is_none(), "{other}");
+        }
+    }
 }
