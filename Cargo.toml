@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
 description = "Native pstack Task and Await extension for pi-rs"
+repository = "https://github.com/quantum-box/pi-rs-pstack"
 license = "MIT"
 publish = false
 

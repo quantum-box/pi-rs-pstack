@@ -6,12 +6,18 @@ It adds `/pstack`, the installed pstack skills and the model tools `Task` and
 
 ## Install
 
-From this checkout, with Rust 1.89 or newer and pi-rs on PATH, run
+Install [pi-rs](https://github.com/quantum-box/pi-rs) and Rust 1.89 or newer.
+With `pi` and `cargo` on PATH, run
 
 ```sh
+git clone https://github.com/quantum-box/pi-rs-pstack.git
+cd pi-rs-pstack
 pi install "$PWD"
-pi
 ```
+
+The extension supplies `Task` and `Await`. The `/pstack` command also needs
+the [pstack skills and agents](#load-the-pstack-skills-and-agents).
+Once those are available, start a normal `pi` session.
 
 Pi builds the extension and registers this directory in the current user
 profile. Keep the checkout at the same path. After changing the source, run
@@ -31,13 +37,18 @@ With a pstack distribution present, use any of these in the terminal.
 ```text
 /pstack
 /pstack Inspect this project and propose a minimal fix for the failing test.
+/pstack poteto-mode Fix the failing test and verify the fix with cargo test.
 /pstack tdd Reproduce the bug with a regression test.
 /skill:poteto-mode Inspect the startup path.
 ```
 
 `/pstack` alone lists the available skills without starting model inference.
 A recognized first word selects a skill. Otherwise the full request runs
-through `poteto-mode`. The original `/skill:<name>` commands are also available.
+through [`poteto-mode`](https://github.com/cursor/plugins/blob/23ab063af02bb9b9c97936b0563879dd6bf21a05/pstack/skills/poteto-mode/SKILL.md).
+Use `/pstack poteto-mode <task>` to make that choice explicit, especially
+when the first word of your request is also a skill name. This loads the
+instructions for that request. Invoke it again for each new task.
+The original `/skill:<name>` commands are also available.
 
 If you have a Fireworks Nexus model configured in Pi, select it in `/model`
 or start with `pi --provider fireworks --model auto`. By default children use
@@ -77,8 +88,24 @@ returns a `task_id` and a status.
 Set `PSTACK_HOME` to a trusted directory containing `skills/` and `agents/`.
 By default Pi looks for `<agent-dir>/pstack`, then
 `~/.codex/skills/pstack/references/.upstream`. The extension reads these files
-in place. It does not install or update the pstack distribution. Use
-`/skill:poteto-mode` or `/skill:tdd` when the corresponding skills are present.
+in place. It does not install or update the pstack distribution.
+
+If you need a copy, the following checks out the tested version of
+[pstack from cursor/plugins](https://github.com/cursor/plugins/tree/23ab063af02bb9b9c97936b0563879dd6bf21a05/pstack)
+in a new directory. Run it in a directory where you keep checkouts.
+
+```sh
+git clone --filter=blob:none --sparse https://github.com/cursor/plugins.git cursor-plugins
+git -C cursor-plugins sparse-checkout set pstack
+git -C cursor-plugins checkout --detach 23ab063af02bb9b9c97936b0563879dd6bf21a05
+export PSTACK_HOME="$PWD/cursor-plugins/pstack"
+pi
+```
+
+Type `/pstack` to check that the skills are listed. To keep using this
+checkout in new shells, set `PSTACK_HOME` to its absolute pstack directory
+in your shell profile.
+
 Pi keeps resources returned by explicit extension hooks even with
 `--no-skills`. Use `--disable-extension pstack` to hide this catalog and
 the tools together. `--no-extensions` skips all automatic packages.
